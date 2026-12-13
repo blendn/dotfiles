@@ -24,10 +24,6 @@ return {
   -- Bufferline
   {
     "akinsho/bufferline.nvim",
-    keys = {
-      { "<Tab>", "<Cmd>BufferLineCycleNext<CR>", desc = "Next tab" },
-      { "<S-Tab", "<Cmd>BufferLineCyclePrev<CR>", desc = "Previous tab" },
-    },
     opts = {
       options = {
         mode = "tabs",
@@ -70,6 +66,7 @@ return {
   {
     "folke/snacks.nvim",
     opts = {
+      scroll = { enabled = false },
       dashboard = {
         preset = {
           header = [[
