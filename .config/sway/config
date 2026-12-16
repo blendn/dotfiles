@@ -11,6 +11,13 @@ font pango: JetBrains Mono 12
 default_border pixel 2
 default_floating_border pixel 2
 
+# Window colors (Tokyo Night, matches waybar)
+# class                 title-border title-bg text split-indicator border
+client.focused          #7aa2f7 #414868 #c0caf5 #7aa2f7 #7aa2f7
+client.focused_inactive #414868 #1a1b26 #a9b1d6 #414868 #414868
+client.unfocused        #414868 #1a1b26 #787c99 #414868 #414868
+client.urgent           #f7768e #f7768e #1a1b26 #f7768e #f7768e
+
 
 # Gaps
 gaps inner 6
@@ -54,7 +61,7 @@ output * bg ~/Pictures/Wallpapers/artoriasOfTheAbyss.jpg fill
 # Example configuration:
 #
 exec swayidle -w \
-         timeout 300 'swaylock -f -c 000000' \
+         timeout 300 '~/.config/swaylock/lock-bonfire' \
          timeout 600 'swaymsg "output * power off"' resume 'swaymsg "output * power on"' \
          before-sleep 'swaylock -f -c 000000'
 
