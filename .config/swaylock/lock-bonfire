@@ -1,0 +1,27 @@
+#!/usr/bin/env bash
+# Locks the screen with the bonfire animation and returns once it is locked.
+# If the animated locker is missing, fails, hangs or crashes, normal swaylock
+# takes over with the still picture, so the screen stays locked either way.
+
+dir=${XDG_CONFIG_HOME:-$HOME/.config}/swaylock
+# plays 0-12s once, then repeats 6-12s; -p pauses it while the screen is off
+video="mpvpaper -p -o 'no-config no-audio profile=fast vd-lavc-threads=1 ab-loop-a=6 ab-loop-b=12 loop-file=inf' ALL '$dir/bonfire.mp4'"
+
+keep_locked() { # prints a line once the screen is locked
+	# Same settings as normal swaylock, minus the still picture
+	if command -v swaylock-plugin >/dev/null && command -v mpvpaper >/dev/null && [[ -r $dir/bonfire.mp4 ]]; then
+		swaylock-plugin --config <(grep -v '^image=' "$dir/config") \
+			--command "$video" --ready-fd 3 3>&1 >/dev/null 2>&1 </dev/null &&
+			return # unlocked with the password
+	fi
+	swaylock -f -c 000000 >/dev/null 2>&1 </dev/null && echo
+}
+
+exec {locked}< <(trap '' HUP; keep_locked)
+keeper=$!
+read -r -t 8 -u "$locked"
+if (($? > 128)); then # timed out: stuck before locking, so hand over to normal swaylock
+	pkill -KILL -P "$keeper" -x swaylock-plugin
+	read -r -t 8 -u "$locked"
+fi
+exit 0

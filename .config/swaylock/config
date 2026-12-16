@@ -1,7 +1,11 @@
+image=~/Pictures/TIOcR.jpg
+scaling=fill
+color=000000
+
 ignore-empty-password
 font=Sans
-indicator-radius=120
-indicator-thickness=60
+indicator-radius=95
+indicator-thickness=45
 indicator-caps-lock
 
 inside-color=009ddc00
@@ -17,9 +21,9 @@ ring-ver-color=231f20D9
 ring-wrong-color=231f20D9
 
 line-color=009ddc00
-line-clear-color=ffd204FF
-line-caps-lock-color=009ddcFF
-line-ver-color=d9d8d8FF
+line-clear-color=ffb347FF
+line-caps-lock-color=ffb347FF
+line-ver-color=ff8c1aFF
 line-wrong-color=ee2e24FF
 
 text-color=009ddc00
@@ -28,9 +32,10 @@ text-caps-lock-color=009ddc00
 text-ver-color=d9d8d800
 text-wrong-color=ee2e2400
 
-key-hl-color=009ddcFF
-bs-hl-color=ee2e24FF
-caps-lock-key-hl-color=ffd204FF
-caps-lock-bs-hl-color=ee2e24FF
+# Flame colors, taken from the bonfire in the picture
+key-hl-color=ff5a14FF
+bs-hl-color=8f1d0aFF
+caps-lock-key-hl-color=ffb347FF
+caps-lock-bs-hl-color=8f1d0aFF
 separator-color=231f2000
 
