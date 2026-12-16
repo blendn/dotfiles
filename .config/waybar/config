@@ -1,108 +1,20 @@
 {
 	"layer": "top",
 	"position": "top",
+	"height": 32,
+	"margin-top": 8,
+	"margin-left": 12,
+	"margin-right": 12,
 
-	"modules-left": [
-		"sway/mode",
-		"sway/workspaces",
-		"custom/arrow10",
-		"sway/window"
-	],
+	"modules-left": ["sway/workspaces", "sway/mode", "sway/window"],
+	"modules-center": ["clock"],
+	"modules-right": ["tray", "pulseaudio", "network", "cpu", "memory", "temperature", "battery", "custom/power"],
 
-	"modules-right": [
-		"custom/arrow9",
-		"pulseaudio",
-		"custom/arrow8",
-		"network",
-		"custom/arrow7",
-		"memory",
-		"custom/arrow6",
-		"cpu",
-		"custom/arrow5",
-		"temperature",
-		"custom/arrow4",
-		"battery",
-		"custom/arrow3",
-		"sway/language",
-		"custom/arrow2",
-		"tray",
-		"clock#date",
-		"custom/arrow1",
-		"clock#time"
-	],
-
-	// Modules
-
-	"battery": {
-		"interval": 10,
-		"states": {
-			"warning": 30,
-			"critical": 15
-		},
-		"format-time": "{H}:{M:02}",
-		"format": "{icon} {capacity}% ({time})",
-		"format-charging": " {capacity}% ({time})",
-		"format-charging-full": " {capacity}%",
-		"format-full": "{icon} {capacity}%",
-		"format-alt": "{icon} {power}W",
-		"format-icons": [
-			"",
-			"",
-			"",
-			"",
-			""
-		],
-		"tooltip": false
-	},
-
-	"clock#time": {
-		"interval": 10,
-		"format": "{:%H:%M}",
-		"tooltip": false
-	},
-
-	"clock#date": {
-		"interval": 20,
-		"format": "{:%e %b %Y}",
-		"tooltip": false
-		//"tooltip-format": "{:%e %B %Y}"
-	},
-
-	"cpu": {
-		"interval": 5,
-		"tooltip": false,
-		"format": "  {usage}%",
-		"format-alt": "  {load}",
-		"states": {
-			"warning": 70,
-			"critical": 90
-		}
-	},
-
-	"sway/language": {
-		"format": "  {}",
-		"min-length": 5,
-		"on-click": "swaymsg 'input * xkb_switch_layout next'",
-		"tooltip": false
-	},
-
-	"memory": {
-		"interval": 5,
-		"format": "  {used:0.1f}G/{total:0.1f}G",
-		"states": {
-			"warning": 70,
-			"critical": 90
-		},
-		"tooltip": false
-	},
-
-	"network": {
-		"interval": 5,
-		"format-wifi": "  {essid} ({signalStrength}%)",
-		"format-ethernet": " {ifname}",
-		"format-disconnected": "No connection",
-		"format-alt": "󱛁 {ipaddr}/{cidr}",
-		"tooltip": false
+	"sway/workspaces": {
+		"disable-scroll-wraparound": true,
+		"smooth-scrolling-threshold": 4,
+		"enable-bar-scroll": true,
+		"format": "{name}"
 	},
 
 	"sway/mode": {
@@ -112,101 +24,105 @@
 
 	"sway/window": {
 		"format": "{}",
-		"max-length": 30,
+		"max-length": 40,
 		"tooltip": false
 	},
 
-	"sway/workspaces": {
-		"disable-scroll-wraparound": true,
-		"smooth-scrolling-threshold": 4,
-		"enable-bar-scroll": true,
-		"format": "{name}"
+	// Hover: calendar, scroll on the clock: change month
+	"clock": {
+		"interval": 10,
+		"format": "{:%a %d %b  %H:%M}",
+		"tooltip-format": "<tt>{calendar}</tt>",
+		"calendar": {
+			"mode": "month",
+			"format": {
+				"months": "<span color='#c0caf5'><b>{}</b></span>",
+				"weekdays": "<span color='#7aa2f7'>{}</span>",
+				"today": "<span color='#e0af68'><b>{}</b></span>"
+			}
+		},
+		"actions": {
+			"on-scroll-up": "shift_down",
+			"on-scroll-down": "shift_up"
+		}
 	},
 
+	"tray": {
+		"icon-size": 16,
+		"spacing": 8
+	},
+
+	// Click: mute, scroll: volume, right click: audio devices
 	"pulseaudio": {
-		"format": "{icon} {volume}%",
-		"format-bluetooth": "{icon}  {volume}%",
-		"format-muted": "",
+		"format": "<span color='#7aa2f7'>{icon}</span> {volume}%",
+		"format-muted": "󰝟 muted",
 		"format-icons": {
-			"headphone": "",
+			"headphone": "󰋋",
+			"headset": "󰋋",
 			"hands-free": "󰋋",
-			"headset": "",
-			"phone": "",
-			"portable": "",
-			"car": "",
-			"default": ["", ""]
+			"default": ["󰕿", "󰖀", "󰕾"]
 		},
 		"scroll-step": 1,
 		"on-click": "pactl set-sink-mute @DEFAULT_SINK@ toggle",
+		"on-click-right": "pavucontrol",
+		"tooltip": false
+	},
+
+	// Click: pick a network, right click: show IP address
+	"network": {
+		"interval": 5,
+		"on-click": "~/.config/waybar/wifi-menu",
+		"format-alt-click": "click-right",
+		"format-wifi": "<span color='#7aa2f7'>󰖩</span> {essid}",
+		"format-ethernet": "<span color='#7aa2f7'>󰈀</span> {ifname}",
+		"format-linked": "󰖩 connecting…",
+		"format-disconnected": "󰖪 offline",
+		"format-disabled": "󰖪 Wi-Fi off", // without this the icon disappears
+		"format-alt": "<span color='#7aa2f7'>󰈀</span> {ipaddr}/{cidr}",
+		"tooltip": false
+	},
+
+	// Click: show load average, right click: btop
+	"cpu": {
+		"interval": 5,
+		"format": "<span color='#7aa2f7'>󰻠</span> {usage}%",
+		"format-alt": "<span color='#7aa2f7'>󰻠</span> {load}",
+		"on-click-right": "ghostty -e btop",
+		"states": { "warning": 70, "critical": 90 },
+		"tooltip": false
+	},
+
+	// Right click: btop
+	"memory": {
+		"interval": 5,
+		"on-click-right": "ghostty -e btop",
+		"format": "<span color='#7aa2f7'></span> {used:0.1f}G",
+		"states": { "warning": 70, "critical": 90 },
 		"tooltip": false
 	},
 
 	"temperature": {
-		"critical-threshold": 90,
 		"interval": 5,
-		"format": "{icon} {temperatureC}°",
-		"format-icons": [
-			"",
-			"",
-			"",
-			"",
-			""
-		],
+		"critical-threshold": 90,
+		"format": "<span color='#7aa2f7'>󰔏</span> {temperatureC}°",
 		"tooltip": false
 	},
 
-	"tray": {
-		"icon-size": 18
-		//"spacing": 10
-	},
-
-	"custom/arrow1": {
-		"format": "",
+	// Click: show power draw
+	"battery": {
+		"interval": 10,
+		"states": { "warning": 30, "critical": 15 },
+		"format": "<span color='#7aa2f7'>{icon}</span> {capacity}%",
+		"format-charging": "<span color='#7aa2f7'>󰂄</span> {capacity}%",
+		"format-alt": "<span color='#7aa2f7'>{icon}</span> {power:0.1f}W",
+		"format-icons": ["󰁺", "󰁻", "󰁼", "󰁽", "󰁾", "󰁿", "󰂀", "󰂁", "󰂂", "󰁹"],
 		"tooltip": false
 	},
 
-	"custom/arrow2": {
-		"format": "",
-		"tooltip": false
-	},
-
-	"custom/arrow3": {
-		"format": "",
-		"tooltip": false
-	},
-
-	"custom/arrow4": {
-		"format": "",
-		"tooltip": false
-	},
-
-	"custom/arrow5": {
-		"format": "",
-		"tooltip": false
-	},
-
-	"custom/arrow6": {
-		"format": "",
-		"tooltip": false
-	},
-
-	"custom/arrow7": {
-		"format": "",
-		"tooltip": false
-	},
-
-	"custom/arrow8": {
-		"format": "",
-		"tooltip": false
-	},
-
-	"custom/arrow9": {
-		"format": "",
-		"tooltip": false
-	},
-
-	"custom/arrow10": {
-		"format": "",
+	// Click: lock, sleep, restart, shut down
+	"custom/power": {
+		"format": "󰐥",
+		"on-click": "~/.config/waybar/power-menu",
 		"tooltip": false
 	}
 }

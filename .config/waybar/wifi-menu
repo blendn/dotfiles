@@ -1,0 +1,137 @@
+#!/usr/bin/env bash
+# Wi-Fi picker for waybar: lists networks in wofi and connects with nmcli.
+# Opened by clicking the Wi-Fi icon. Clicking again closes it.
+
+menu() { # menu PROMPT LINES [extra wofi options]; entries on stdin
+	local prompt=$1 lines=$2; shift 2
+	wofi --dmenu --conf /dev/null --cache-file /dev/null \
+		--style ~/.config/wofi/style.css --insensitive \
+		--location top_right --xoffset -22 --yoffset 6 \
+		--width 350 --lines "$lines" --prompt "$prompt" "$@" 9>&-
+}
+
+# Same box without the search bar, which makes wofi 10px wider than asked
+message() { menu "Wi-Fi" "$1" --xoffset -12 --define hide_search=true >/dev/null; }
+
+exec 9>"${XDG_RUNTIME_DIR:-/tmp}/waybar-wifi-menu.lock"
+flock -n 9 || { pkill -f '^wofi --dmenu --conf /dev/null'; exit; }
+pkill -f '^wofi --dmenu .*--prompt Power' # close the power menu if it is open
+
+unescape() { sed 's/\\\(.\)/\1/g' <<<"$1"; } # nmcli -t escapes : and \
+
+saved_uuid() { # UUID of the saved profile for an SSID, if any
+	local uuid type
+	while IFS=: read -r uuid type; do
+		[[ $type == 802-11-wireless ]] || continue
+		[[ $(nmcli -e no -g 802-11-wireless.ssid connection show "$uuid") == "$1" ]] &&
+			{ echo "$uuid"; return; }
+	done < <(nmcli -t -f UUID,TYPE connection show)
+}
+
+run() { # run TEXT COMMAND...: show TEXT while COMMAND runs
+	local text=$1 box status; shift
+	message 1 <<<"$text" &
+	box=$!
+	error=$("$@" 2>&1); status=$?
+	pkill -P "$box" -x wofi; kill "$box" 2>/dev/null; wait "$box" 2>/dev/null
+	return $status
+}
+
+ask_password() {
+	local label="Password for $1" typed
+	# exec_search returns what was typed, even if it happens to match the label
+	typed=$(menu "Password" 1 --password --define exec_search=true <<<"$label")
+	[[ $typed == "$label" ]] || printf '%s' "$typed"
+}
+
+# The password goes through a pipe, so it never shows up in the process list
+up_with_password() {
+	nmcli -w 30 connection up "$1" passwd-file \
+		<(printf '802-11-wireless-security.psk:%s\n' "$2")
+}
+
+turn_on() { # succeeds once a saved network has connected by itself
+	nmcli radio wifi on || return
+	for _ in {1..10}; do
+		sleep 1
+		nmcli -t -f TYPE,STATE device | grep -qx 'wifi:connected' && return
+	done
+	return 1
+}
+
+connect() { # connect SSID SECURITY
+	local ssid=$1 security=$2 uuid password keymgmt
+	uuid=$(saved_uuid "$ssid")
+
+	if [[ $uuid ]]; then
+		run "Connecting to $ssid…" nmcli -w 30 connection up "$uuid" && return
+		[[ $error == *[Ss]ecrets* ]] || return
+		password=$(ask_password "$ssid"); [[ $password ]] || exit
+		run "Connecting to $ssid…" up_with_password "$uuid" "$password"
+		return
+	fi
+
+	case $security in
+	'' | OWE) run "Connecting to $ssid…" nmcli -w 30 device wifi connect "$ssid"; return ;;
+	*802.1X* | WEP) nm-connection-editor 9>&- & exit ;; # needs more than a password
+	*WPA1* | *WPA2*) keymgmt=wpa-psk ;;
+	*) keymgmt=sae ;;
+	esac
+
+	password=$(ask_password "$ssid"); [[ $password ]] || exit
+	uuid=$(uuidgen)
+	error=$(nmcli connection add type wifi con-name "$ssid" ssid "$ssid" \
+		connection.uuid "$uuid" connection.autoconnect no \
+		wifi-sec.key-mgmt "$keymgmt" 2>&1) || return
+	if run "Connecting to $ssid…" up_with_password "$uuid" "$password"; then
+		nmcli connection modify "$uuid" connection.autoconnect yes
+	else
+		nmcli connection delete "$uuid" >/dev/null
+		return 1
+	fi
+}
+
+rescan=no
+while true; do
+	ssids=() securities=() entries=()
+
+	if [[ $(nmcli radio wifi) == enabled ]]; then
+		declare -A seen=()
+		# Connected network first, then strongest to weakest
+		while IFS=: read -r in_use signal security ssid; do
+			ssid=$(unescape "$ssid")
+			[[ $ssid && ! ${seen[$ssid]} ]] || continue
+			seen[$ssid]=1
+			level=$((signal > 75 ? 3 : signal > 50 ? 2 : signal > 25 ? 1 : 0))
+			if [[ $security ]]; then icons=(󰤡 󰤤 󰤧 󰤪); else icons=(󰤟 󰤢 󰤥 󰤨); fi
+			ssids+=("$ssid") securities+=("$security")
+			entries+=("${icons[level]}  ${ssid//[[:cntrl:]]/}$([[ $in_use == '*' ]] && echo '  󰄬')")
+		done < <(nmcli -t -f IN-USE,SIGNAL,SECURITY,SSID device wifi list --rescan "$rescan" |
+			LC_ALL=C sort -t: -k1,1r -k2,2nr)
+		[[ $rescan == no ]] && (nmcli device wifi rescan 9>&- &>/dev/null &)
+		actions=("󰑐  Scan again" "󰖪  Turn Wi-Fi off")
+	else
+		actions=("󰖩  Turn Wi-Fi on")
+	fi
+	actions+=("󰒓  Edit saved networks")
+
+	total=$((${#entries[@]} + ${#actions[@]}))
+	choice=$(printf '%s\n' "${entries[@]}" "${actions[@]}" | sed '/^$/d' |
+		menu "Wi-Fi" $((total < 14 ? total : 14)) --define dmenu-print_line_num=true)
+	[[ $choice =~ ^[0-9]+$ ]] || exit
+	rescan=no
+
+	if ((choice < ${#entries[@]})); then
+		[[ ${entries[choice]} == *󰄬 ]] && exit
+		connect "${ssids[choice]}" "${securities[choice]}" && exit
+		message 2 <<<"Couldn't connect to ${ssids[choice]}"$'\n'"Back to networks" || exit
+		continue
+	fi
+
+	case ${actions[choice - ${#entries[@]}]} in
+	*again) rescan=yes ;;
+	*off) nmcli radio wifi off; exit ;;
+	*on) run "Turning Wi-Fi on…" turn_on && exit; rescan=yes ;;
+	*) nm-connection-editor 9>&- & exit ;;
+	esac
+done
